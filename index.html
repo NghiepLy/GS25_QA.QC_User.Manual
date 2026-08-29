@@ -5340,6 +5340,39 @@
     </div>
 
     <script>
+        // Tự động chuyển đổi đường dẫn ảnh giữa thư mục gốc (./) và thư mục (./images/) nếu bị 404
+        window.addEventListener('error', function (e) {
+            if (e.target && e.target.tagName === 'IMG') {
+                const img = e.target;
+                const retryCount = parseInt(img.dataset.retryCount || '0', 10);
+                const originalSrc = img.getAttribute('src') || '';
+
+                if (retryCount === 0) {
+                    img.dataset.retryCount = '1';
+                    if (originalSrc.startsWith('./images/')) {
+                        img.src = originalSrc.replace('./images/', './');
+                    } else if (originalSrc.startsWith('images/')) {
+                        img.src = originalSrc.replace('images/', './');
+                    } else if (originalSrc.startsWith('./')) {
+                        img.src = './images/' + originalSrc.substring(2);
+                    } else if (!originalSrc.startsWith('http') && !originalSrc.startsWith('data:')) {
+                        img.src = './images/' + originalSrc;
+                    }
+                } else if (retryCount === 1) {
+                    img.dataset.retryCount = '2';
+                    // Thử chuyển đổi đuôi file nếu là .jpeg <-> .jpg hoặc .png <-> .jpg
+                    const currentSrc = img.src;
+                    if (currentSrc.endsWith('.jpeg')) {
+                        img.src = currentSrc.replace(/\.jpeg$/i, '.jpg');
+                    } else if (currentSrc.endsWith('.jpg')) {
+                        img.src = currentSrc.replace(/\.jpg$/i, '.jpeg');
+                    } else if (currentSrc.endsWith('.png')) {
+                        img.src = currentSrc.replace(/\.png$/i, '.PNG');
+                    }
+                }
+            }
+        }, true);
+
         function openLightbox(src) {
             document.getElementById('lightboxImg').src = src;
             document.getElementById('lightboxModal').style.display = 'flex';
